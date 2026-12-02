@@ -4,25 +4,28 @@
 
 A full-stack AI customer support chat app: users sign up, chat with an AI assistant, and revisit their past conversations.
 
+**Live demo:** https://ai-support.yashmittal.xyz
+
 > 🚧 Work in progress — this README will be expanded with setup steps, architecture, API reference and design decisions.
 
 ## Tech stack
 
-| Layer    | Tech                                                            |
-| -------- | --------------------------------------------------------------- |
-| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, React Router, Axios |
-| Backend  | Node.js 22, Express, TypeScript                                 |
-| Database | MongoDB (Atlas in production)                                   |
-| Auth     | JWT in an httpOnly cookie, bcrypt hashing                       |
-| AI       | OpenRouter                                                      |
-| DevOps   | Docker (multi-stage), docker compose, nginx, GitHub Actions     |
+| Layer    | Tech                                                             |
+| -------- | ---------------------------------------------------------------- |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, React Router, Axios  |
+| Backend  | Node.js 22, Express, TypeScript                                  |
+| Database | MongoDB (Atlas in production)                                    |
+| Auth     | JWT in an httpOnly cookie, bcrypt hashing                        |
+| AI       | OpenRouter                                                       |
+| DevOps   | Docker (multi-stage), docker compose, nginx, GitHub Actions      |
+| Hosting  | Vercel (frontend), AWS EC2 with PM2 + nginx (API), MongoDB Atlas |
 
 ## Repository layout
 
 ```
 .
-├── client/              # React + Vite frontend (+ Dockerfile, nginx.conf)
-├── server/              # Express + TypeScript API (+ Dockerfile)
+├── client/              # React + Vite frontend (+ Dockerfile, nginx.conf, vercel.json)
+├── server/              # Express + TypeScript API (+ Dockerfile, PM2 and nginx deploy config)
 ├── docker-compose.yml   # mongo + server + client
 └── .env.example         # optional overrides for docker compose
 ```
@@ -99,6 +102,28 @@ Check the API is up: `curl http://localhost:4000/health`
 - **Format:** `prettier --check` across the repo.
 - **server** and **client:** a clean `npm ci`, then lint, typecheck and tests.
 - **Docker:** builds both images, starts the full stack with `docker compose up --wait` (every healthcheck must pass) and checks `/api/health` through nginx, so the request goes nginx → API → MongoDB.
+
+## Deployment
+
+```
+browser ──▶ Vercel: static build, proxies /api/* and adds x-origin-secret
+                │
+                ▼
+            EC2: nginx (TLS) ──▶ API under PM2 on 127.0.0.1:4100 ──▶ MongoDB Atlas
+```
+
+- **Frontend: Vercel**, with `client` as the project root. [`client/vercel.json`](client/vercel.json) proxies `/api/*` to the API, serves `index.html` for client-side routes and caches the hashed assets for a year. The browser only ever talks to one origin, so the auth cookie is first-party and there's no CORS.
+- **API: an always-on EC2 VM** (no cold starts). PM2 runs it ([`server/ecosystem.config.cjs`](server/ecosystem.config.cjs)) as a single process, because the rate-limit counters live in memory, and gives it 12s to finish in-flight requests on restart. nginx ([`server/deploy/nginx-api.conf`](server/deploy/nginx-api.conf)) terminates TLS with a Let's Encrypt certificate. The API listens on `127.0.0.1` only.
+- **Only reachable through the frontend.** Vercel adds a secret `x-origin-secret` header to every proxied request, and the API answers `403` to anything without it except `/health` (`ORIGIN_SECRET`). nginx takes the client IP from `X-Vercel-Forwarded-For`, which Vercel always overwrites, because Vercel passes a client-supplied `X-Forwarded-For` through unchanged. So per-IP rate limits can't be dodged with a forged header.
+- **Database: MongoDB Atlas** in the same AWS region as the VM. The app's database user can only read and write this app's database, and only the VM's IP is allowed to connect.
+
+Production settings live in `server/.env` on the VM (mode `600`, never committed): `NODE_ENV=production`, `HOST=127.0.0.1`, `PORT=4100`, `TRUST_PROXY=1`, `MONGO_URI`, `JWT_SECRET`, `ORIGIN_SECRET`, `AI_PROVIDER=openrouter`, `OPENROUTER_API_KEY` and `OPENROUTER_APP_URL`. Vercel holds the same `ORIGIN_SECRET`.
+
+Vercel redeploys the frontend on every push to `main`. To update the API on the VM:
+
+```bash
+cd ~/projects/ai-support-agent && git pull && cd server && npm ci && npm run build && pm2 reload ai-support-api
+```
 
 ## Frontend
 
