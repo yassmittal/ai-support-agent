@@ -1,5 +1,7 @@
 # Acme Support — AI Customer Support Agent
 
+[![CI](https://github.com/yassmittal/ai-support-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/yassmittal/ai-support-agent/actions/workflows/ci.yml)
+
 A full-stack AI customer support chat app: users sign up, chat with an AI assistant, and revisit their past conversations.
 
 > 🚧 Work in progress — this README will be expanded with setup steps, architecture, API reference and design decisions.
@@ -13,7 +15,7 @@ A full-stack AI customer support chat app: users sign up, chat with an AI assist
 | Database | MongoDB (Atlas in production)                                   |
 | Auth     | JWT in an httpOnly cookie, bcrypt hashing                       |
 | AI       | OpenRouter                                                      |
-| DevOps   | Docker (multi-stage), docker compose, nginx                     |
+| DevOps   | Docker (multi-stage), docker compose, nginx, GitHub Actions     |
 
 ## Repository layout
 
@@ -89,6 +91,14 @@ Check the API is up: `curl http://localhost:4000/health`
 | `npm run lint`         | ESLint for server and client                                            |
 | `npm run typecheck`    | TypeScript checks for server and client                                 |
 | `npm run format:check` | Prettier check across the repo                                          |
+
+## Continuous integration
+
+[GitHub Actions](.github/workflows/ci.yml) runs on every push to `main` and on every pull request, as parallel jobs:
+
+- **Format:** `prettier --check` across the repo.
+- **server** and **client:** a clean `npm ci`, then lint, typecheck and tests.
+- **Docker:** builds both images, starts the full stack with `docker compose up --wait` (every healthcheck must pass) and checks `/api/health` through nginx, so the request goes nginx → API → MongoDB.
 
 ## Frontend
 
