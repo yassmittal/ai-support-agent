@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { Request } from 'express';
 import { pinoHttp } from 'pino-http';
 import { logger } from '../lib/logger.js';
 
@@ -26,5 +27,6 @@ export const requestLogger = pinoHttp({
     if (res.statusCode >= 400) return 'warn';
     return 'info';
   },
+  customProps: (req) => ({ ip: (req as Request).ip }),
   autoLogging: { ignore: (req) => req.url === '/health' },
 });
