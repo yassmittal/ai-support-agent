@@ -78,3 +78,32 @@ describe('error handling', () => {
     expect(res.body.error.code).toBe('PAYLOAD_TOO_LARGE');
   });
 });
+
+describe('origin secret', () => {
+  const secret = 's'.repeat(40);
+  const guarded = createApp({ originSecret: secret });
+
+  it.each([
+    ['missing', undefined],
+    ['wrong', 'x'.repeat(40)],
+    ['a different length', 'short'],
+  ])('rejects a request whose secret is %s with 403', async (_label, value) => {
+    const req = request(guarded).get('/auth/me');
+    const res = await (value === undefined ? req : req.set('x-origin-secret', value));
+
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('FORBIDDEN');
+  });
+
+  it('lets a request with the right secret through to the routes', async () => {
+    const res = await request(guarded).get('/auth/me').set('x-origin-secret', secret);
+
+    expect(res.status).toBe(401);
+  });
+
+  it('keeps /health open for uptime checks', async () => {
+    const res = await request(guarded).get('/health');
+
+    expect(res.status).toBe(200);
+  });
+});

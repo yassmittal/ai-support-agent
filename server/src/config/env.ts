@@ -26,6 +26,9 @@ export const envSchema = z
       .string()
       .regex(/^mongodb(\+srv)?:\/\//, 'must be a mongodb:// or mongodb+srv:// connection string'),
     JWT_SECRET: z.string().min(32, 'must be at least 32 characters'),
+    ORIGIN_SECRET: optionalString.pipe(
+      z.string().min(32, 'must be at least 32 characters').optional(),
+    ),
     JWT_TTL_SECONDS: z.coerce.number().int().positive().default(86_400),
     BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(4).max(15).default(12),
     COOKIE_SECURE: z.stringbool().optional(),

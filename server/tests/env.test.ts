@@ -58,3 +58,23 @@ describe('env schema: HOST', () => {
     expect(result.data?.HOST).toBe(expected);
   });
 });
+
+describe('env schema: ORIGIN_SECRET', () => {
+  it.each([
+    ['unset', {}, undefined],
+    ['blank', { ORIGIN_SECRET: '  ' }, undefined],
+    ['set', { ORIGIN_SECRET: 's'.repeat(32) }, 's'.repeat(32)],
+  ])('is optional, so the check is off unless configured (%s)', (_label, extra, expected) => {
+    const result = envSchema.safeParse({ ...base, ...extra });
+
+    expect(result.success).toBe(true);
+    expect(result.data?.ORIGIN_SECRET).toBe(expected);
+  });
+
+  it('rejects a short secret', () => {
+    const result = envSchema.safeParse({ ...base, ORIGIN_SECRET: 'too-short' });
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.path).toEqual(['ORIGIN_SECRET']);
+  });
+});
