@@ -27,3 +27,4 @@ npm-debug.log*
 !.vscode/extensions.json
 !.vscode/settings.json
 *.sw?
+private.md

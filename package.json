@@ -1,7 +1,7 @@
 {
   "name": "ai-support-agent",
   "private": true,
-  "description": "AI-powered customer support chat — React + Express + MongoDB + OpenRouter",
+  "description": "AI-powered customer support chat \u2014 React + Express + MongoDB + OpenRouter",
   "engines": {
     "node": ">=22"
   },
@@ -12,7 +12,8 @@
     "lint": "npm --prefix server run lint && npm --prefix client run lint",
     "typecheck": "npm --prefix server run typecheck && npm --prefix client run typecheck",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test": "npm --prefix server test"
   },
   "devDependencies": {
     "prettier": "^3.10.1"
