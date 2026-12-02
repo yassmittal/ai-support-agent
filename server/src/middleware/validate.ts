@@ -7,3 +7,10 @@ export function validateBody(schema: ZodType): RequestHandler {
     next();
   };
 }
+
+export function validateParams(schema: ZodType): RequestHandler {
+  return (req, _res, next) => {
+    schema.parse(req.params);
+    next();
+  };
+}

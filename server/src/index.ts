@@ -1,6 +1,7 @@
 import type { Server } from 'node:http';
+import { createAIProvider } from './ai/index.js';
 import { createApp } from './app.js';
-import { env } from './config/env.js';
+import { env, isProduction } from './config/env.js';
 import { connectDatabase, disconnectDatabase } from './db/connection.js';
 import { logger } from './lib/logger.js';
 
@@ -52,7 +53,13 @@ process.on('uncaughtException', (err) => {
 async function main(): Promise<void> {
   await connectDatabase(env.MONGO_URI);
 
-  const app = createApp();
+  if (env.AI_PROVIDER === 'mock') {
+    logger[isProduction ? 'warn' : 'info']('AI provider: mock (canned replies, no API calls)');
+  } else {
+    logger.info({ model: env.OPENROUTER_MODEL }, 'AI provider: OpenRouter');
+  }
+
+  const app = createApp({ aiProvider: createAIProvider() });
   const server = app.listen(env.PORT, () => {
     logger.info({ port: env.PORT, env: env.NODE_ENV }, 'Server listening');
   });

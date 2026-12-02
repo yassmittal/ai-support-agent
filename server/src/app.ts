@@ -1,13 +1,19 @@
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import helmet from 'helmet';
+import { type AIProvider, createAIProvider } from './ai/index.js';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { requestLogger } from './middleware/request-logger.js';
 import { createAuthRouter } from './routes/auth.routes.js';
+import { createChatRouter } from './routes/chat.routes.js';
 import { healthRouter } from './routes/health.routes.js';
 
-export function createApp() {
+export interface AppDependencies {
+  aiProvider?: AIProvider;
+}
+
+export function createApp({ aiProvider = createAIProvider() }: AppDependencies = {}) {
   const app = express();
 
   app.set('trust proxy', env.TRUST_PROXY);
@@ -22,6 +28,7 @@ export function createApp() {
 
   app.use('/health', healthRouter);
   app.use('/auth', createAuthRouter());
+  app.use('/chat', createChatRouter(aiProvider));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -55,6 +55,8 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, next) 
   const requestId = typeof req.id === 'string' ? req.id : undefined;
 
   if (appError) {
+    if (appError.statusCode >= 500) req.log.error({ err: appError }, appError.message);
+
     const body: ErrorResponseBody = {
       error: {
         code: appError.code,
