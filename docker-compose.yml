@@ -1,0 +1,51 @@
+name: ai-support-agent
+
+services:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+      start_interval: 2s
+
+  server:
+    build: ./server
+    image: ai-support-agent-server
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      TRUST_PROXY: 1
+      # Served over plain http on localhost, where Safari drops Secure cookies.
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      MONGO_URI: ${MONGO_URI:-mongodb://mongo:27017/ai-support}
+      JWT_SECRET: ${JWT_SECRET:-local-compose-only-insecure-jwt-secret-do-not-deploy}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      AI_PROVIDER: ${AI_PROVIDER:-mock}
+      OPENROUTER_API_KEY:
+      OPENROUTER_MODEL:
+      OPENROUTER_APP_URL:
+      OPENROUTER_APP_NAME:
+      AI_HISTORY_LIMIT:
+      AI_TIMEOUT_MS:
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  client:
+    build: ./client
+    image: ai-support-agent-client
+    restart: unless-stopped
+    ports:
+      - '${CLIENT_PORT:-8080}:80'
+    depends_on:
+      server:
+        condition: service_healthy
+
+volumes:
+  mongo-data:

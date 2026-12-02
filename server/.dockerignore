@@ -1,0 +1,10 @@
+node_modules
+dist
+coverage
+tests
+.vitest
+.env
+.env.*
+*.log
+Dockerfile
+.dockerignore
