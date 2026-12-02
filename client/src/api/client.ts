@@ -29,7 +29,7 @@ interface ErrorBody {
 export const api = axios.create({
   baseURL: '/api',
   withCredentials: true,
-  timeout: 100_000,
+  timeout: 60_000,
   headers: { 'Content-Type': 'application/json' },
 });
 

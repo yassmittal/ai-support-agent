@@ -1,4 +1,4 @@
-import type { Server } from 'node:http';
+import { type Server, createServer } from 'node:http';
 import { createAIProvider } from './ai/index.js';
 import { createApp } from './app.js';
 import { env, isProduction } from './config/env.js';
@@ -59,9 +59,9 @@ async function main(): Promise<void> {
     logger.info({ model: env.OPENROUTER_MODEL }, 'AI provider: OpenRouter');
   }
 
-  const app = createApp({ aiProvider: createAIProvider() });
-  const server = app.listen(env.PORT, () => {
-    logger.info({ port: env.PORT, env: env.NODE_ENV }, 'Server listening');
+  const server = createServer(createApp({ aiProvider: createAIProvider() }));
+  server.listen({ port: env.PORT, host: env.HOST }, () => {
+    logger.info({ address: server.address(), env: env.NODE_ENV }, 'Server listening');
   });
   server.on('error', (err) => {
     logger.fatal({ err }, 'HTTP server error');

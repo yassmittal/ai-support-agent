@@ -45,3 +45,16 @@ describe('env schema: AI settings', () => {
     expect(result.data?.OPENROUTER_APP_URL).toBeUndefined();
   });
 });
+
+describe('env schema: HOST', () => {
+  it.each([
+    ['unset', {}, undefined],
+    ['blank', { HOST: '  ' }, undefined],
+    ['set', { HOST: '127.0.0.1' }, '127.0.0.1'],
+  ])('is optional so the default bind still applies (%s)', (_label, host, expected) => {
+    const result = envSchema.safeParse({ ...base, ...host });
+
+    expect(result.success).toBe(true);
+    expect(result.data?.HOST).toBe(expected);
+  });
+});
