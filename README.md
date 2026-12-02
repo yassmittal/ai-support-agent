@@ -13,15 +13,50 @@ A full-stack AI customer support chat app: users sign up, chat with an AI assist
 | Database | MongoDB (Atlas in production)                                   |
 | Auth     | JWT in an httpOnly cookie, bcrypt hashing                       |
 | AI       | OpenRouter                                                      |
-| DevOps   | Docker, docker compose, GitHub Actions                          |
+| DevOps   | Docker (multi-stage), docker compose, nginx                     |
 
 ## Repository layout
 
 ```
 .
-├── client/   # React + Vite frontend
-└── server/   # Express + TypeScript API
+├── client/              # React + Vite frontend (+ Dockerfile, nginx.conf)
+├── server/              # Express + TypeScript API (+ Dockerfile)
+├── docker-compose.yml   # mongo + server + client
+└── .env.example         # optional overrides for docker compose
 ```
+
+## Quick start (Docker)
+
+Requires Docker with Compose v2. No `.env` file or API key needed:
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost:8080, sign up and start chatting. The stack is three containers:
+
+| Service  | Image                                     | Role                                                                                       |
+| -------- | ----------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `client` | nginx serving the Vite build              | Static files with SPA fallback; proxies `/api/*` to the API with the `/api` prefix removed |
+| `server` | Node 22 Alpine, production deps, non-root | The Express API (port 4000, only reachable inside the compose network)                     |
+| `mongo`  | `mongo:8`                                 | Local database in the `mongo-data` volume                                                  |
+
+Each service has a healthcheck, and each one starts only after the one it depends on is healthy (`mongo` → `server` → `client`).
+
+By default replies come from the mock AI provider. For real replies, create a free key at [openrouter.ai](https://openrouter.ai/settings/keys), then:
+
+```bash
+cp .env.example .env
+# set AI_PROVIDER=openrouter and OPENROUTER_API_KEY=... in .env
+docker compose up -d
+```
+
+Notes:
+
+- **`JWT_SECRET`:** without one, compose uses a fixed, publicly known dev secret so the stack starts with zero setup. That's fine on your own machine; set a real secret in `.env` before exposing it anywhere. The server image itself has no default, so a deployment without `JWT_SECRET` fails at startup.
+- **Cookies over http:** the stack runs in production mode but is served over plain `http://localhost`, so compose sets `COOKIE_SECURE=false` (Safari drops `Secure` cookies on http). Real deployments are HTTPS and keep the default `Secure` cookie.
+- **Atlas instead of the bundled Mongo:** set `MONGO_URI` in `.env`.
+- Stop with `docker compose down`; add `-v` to also delete the database volume.
 
 ## Local development (without Docker)
 
