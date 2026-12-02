@@ -36,6 +36,8 @@ docker run -d -p 27017:27017 --name ai-support-mongo mongo:8
 
 # 3. Configure the server
 cp server/.env.example server/.env
+#    AI_PROVIDER=mock works out of the box (canned replies).
+#    For real replies set AI_PROVIDER=openrouter and OPENROUTER_API_KEY (free key at openrouter.ai).
 
 # 4. Run API and UI (two terminals)
 npm run dev:server    # API on http://localhost:4000
@@ -71,4 +73,28 @@ Authentication uses an **httpOnly, `SameSite=Strict` cookie** containing a JWT �
 | POST   | `/auth/logout` | –    | –                           | `204`, clears cookie                          |
 | GET    | `/auth/me`     | ✅   | –                           | `200 { user }` · `401`                        |
 
-Rate limits: login allows 10 failed attempts per 15 min per IP; signup allows 10 per hour per IP (`429 TOO_MANY_REQUESTS`).
+### Chat
+
+All chat routes require the session cookie (`401` otherwise) and only ever see the signed-in user's data. Another user's conversation id returns `404`, exactly like one that doesn't exist.
+
+| Method | Path                            | Body                           | Response                                                                     |
+| ------ | ------------------------------- | ------------------------------ | ---------------------------------------------------------------------------- |
+| POST   | `/chat/send`                    | `{ message, conversationId? }` | `201 { conversationId, message, reply }` · `404` · `502`                     |
+| GET    | `/chat/history`                 | –                              | `200 { conversations: [{ id, title, createdAt, updatedAt }] }`, newest first |
+| GET    | `/chat/history/:conversationId` | –                              | `200 { conversation, messages: [{ id, role, content, … }] }`, oldest first   |
+| DELETE | `/chat/history/:conversationId` | –                              | `204`, deletes the conversation and its messages                             |
+
+- Omit `conversationId` to start a new conversation; its title is taken from the first message.
+- `message` is trimmed and must be 1–2000 characters. A malformed id gives `400 VALIDATION_ERROR`; an unknown one gives `404`.
+- If the AI provider fails or times out, the user's message is **still saved** and the API returns `502 AI_UNAVAILABLE` with `details: { conversationId, message }`, so the client can show it and let the user retry.
+
+Rate limits: login allows 10 failed attempts per 15 min per IP; signup allows 10 per hour per IP; `/chat/send` allows 10 messages per minute **per user** (`429 TOO_MANY_REQUESTS`).
+
+## AI provider
+
+Replies come from an `AIProvider` interface with two implementations, selected by `AI_PROVIDER`:
+
+- `openrouter`: any model on [OpenRouter](https://openrouter.ai) (`OPENROUTER_MODEL`, a free model by default). Each reply has a total time budget (`AI_TIMEOUT_MS`) and is retried once on rate limits, 5xx and network errors.
+- `mock`: deterministic canned replies, no key or network needed. Used by the tests and the default for a zero-config start.
+
+The model receives a support-agent system prompt for the fictional company "Acme" (`server/src/ai/system-prompt.ts`) plus the last `AI_HISTORY_LIMIT` messages of the conversation. See `server/.env.example` for all settings.

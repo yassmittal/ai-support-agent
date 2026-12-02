@@ -2,10 +2,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 
-/**
- * Every test file runs against its own real, in-memory MongoDB — real queries
- * and indexes, no mocks, no external database, fully isolated between files.
- */
+// Each test file gets its own real in-memory MongoDB, wiped after every test.
 let mongo: MongoMemoryServer;
 
 beforeAll(async () => {
