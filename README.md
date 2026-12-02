@@ -61,6 +61,14 @@ All errors share one shape:
 { "error": { "code": "NOT_FOUND", "message": "Route GET /nope not found", "requestId": "…" } }
 ```
 
-| Method | Path      | Auth | Description                                |
-| ------ | --------- | ---- | ------------------------------------------ |
-| GET    | `/health` | –    | Liveness + DB status (`503` if DB is down) |
+Authentication uses an **httpOnly, `SameSite=Strict` cookie** containing a JWT — the token is never exposed to JavaScript.
+
+| Method | Path           | Auth | Body                        | Response                                      |
+| ------ | -------------- | ---- | --------------------------- | --------------------------------------------- |
+| GET    | `/health`      | –    | –                           | `200` / `503` with DB status                  |
+| POST   | `/auth/signup` | –    | `{ name, email, password }` | `201 { user }` + sets cookie · `409` if taken |
+| POST   | `/auth/login`  | –    | `{ email, password }`       | `200 { user }` + sets cookie · `401`          |
+| POST   | `/auth/logout` | –    | –                           | `204`, clears cookie                          |
+| GET    | `/auth/me`     | ✅   | –                           | `200 { user }` · `401`                        |
+
+Rate limits: login allows 10 failed attempts per 15 min per IP; signup allows 10 per hour per IP (`429 TOO_MANY_REQUESTS`).

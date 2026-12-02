@@ -11,6 +11,8 @@ export default defineConfig({
       NODE_ENV: 'test',
       LOG_LEVEL: 'silent',
       MONGO_URI: 'mongodb://127.0.0.1:27017/unused-in-tests',
+      JWT_SECRET: 'test-secret-that-is-at-least-32-characters-long',
+      BCRYPT_SALT_ROUNDS: '4',
     },
     // The first run downloads a MongoDB binary for mongodb-memory-server.
     hookTimeout: 120_000,
