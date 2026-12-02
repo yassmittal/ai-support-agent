@@ -6,14 +6,14 @@ A full-stack AI customer support chat app: users sign up, chat with an AI assist
 
 ## Tech stack
 
-| Layer    | Tech                                      |
-| -------- | ----------------------------------------- |
-| Frontend | React 19, TypeScript, Vite                |
-| Backend  | Node.js 22, Express, TypeScript           |
-| Database | MongoDB (Atlas in production)             |
-| Auth     | JWT in an httpOnly cookie, bcrypt hashing |
-| AI       | OpenRouter                                |
-| DevOps   | Docker, docker compose, GitHub Actions    |
+| Layer    | Tech                                                            |
+| -------- | --------------------------------------------------------------- |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, React Router, Axios |
+| Backend  | Node.js 22, Express, TypeScript                                 |
+| Database | MongoDB (Atlas in production)                                   |
+| Auth     | JWT in an httpOnly cookie, bcrypt hashing                       |
+| AI       | OpenRouter                                                      |
+| DevOps   | Docker, docker compose, GitHub Actions                          |
 
 ## Repository layout
 
@@ -48,12 +48,19 @@ Check the API is up: `curl http://localhost:4000/health`
 
 ## Scripts (from the repo root)
 
-| Command                | What it does                            |
-| ---------------------- | --------------------------------------- |
-| `npm test`             | Server test suite (Vitest + Supertest)  |
-| `npm run lint`         | ESLint for server and client            |
-| `npm run typecheck`    | TypeScript checks for server and client |
-| `npm run format:check` | Prettier check across the repo          |
+| Command                | What it does                                                            |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `npm test`             | Server (Vitest + Supertest) and client (Vitest + Testing Library) tests |
+| `npm run lint`         | ESLint for server and client                                            |
+| `npm run typecheck`    | TypeScript checks for server and client                                 |
+| `npm run format:check` | Prettier check across the repo                                          |
+
+## Frontend
+
+- **Routes:** `/login`, `/signup`, `/chat` (new conversation) and `/chat/:conversationId`. Chat routes are protected; the session is restored on load from `GET /auth/me`.
+- **Auth:** the JWT lives in an httpOnly cookie that JavaScript never sees. Axios sends it with `withCredentials`, and a response interceptor logs the user out when a protected call returns `401`.
+- **Chat UX:** the sidebar lists past conversations (newest first, with delete); the user's message appears immediately (optimistic), a typing indicator shows while the AI replies, and the view auto-scrolls unless you've scrolled up to read. Enter sends, Shift+Enter adds a new line. AI replies render as Markdown (no raw HTML). If the AI is unavailable, your message stays and an inline note explains; messages that never reached the server can be retried or discarded.
+- **Design:** dark theme with Space Grotesk / Figtree / JetBrains Mono (self-hosted via Fontsource), square corners, a flame accent, and motion that follows the reference easing curves (heading marker reveal, message reveal on scroll, cursor-following button fill). Animations are disabled for `prefers-reduced-motion`.
 
 ## API
 
